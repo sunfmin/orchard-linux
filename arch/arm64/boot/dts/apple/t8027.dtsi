@@ -9,6 +9,7 @@
 
 #include <dt-bindings/interrupt-controller/apple-aic.h>
 #include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/phy/phy.h>
 
 / {
 	interrupt-parent = <&aic>;
@@ -309,6 +310,47 @@
 			clocks = <&clkref>;
 			interrupt-parent = <&aic>;
 			interrupts = <AIC_IRQ 237 IRQ_TYPE_LEVEL_HIGH>;
+		};
+
+		/* The USB2 register window of ATC PHY 0. */
+		usb2phy: phy@25d000060 {
+			compatible = "apple,t8027-ausb-phy", "apple,ausb-phy";
+			reg = <0x2 0x5d000060 0x0 0x20>;
+			#phy-cells = <1>;
+			power-domains = <&ps_c0_usbctl>;
+		};
+
+		usb_drd: usb@25d010000 {
+			compatible = "apple,t8027-dwc3", "apple,t8103-dwc3";
+			reg = <0x2 0x5d010000 0x0 0xcd00>,
+			      <0x2 0x5d01cd00 0x0 0x3200>;
+			reg-names = "dwc3-core", "dwc3-apple";
+			interrupts = <AIC_IRQ 497 IRQ_TYPE_LEVEL_HIGH>;
+			iommus = <&usb_dart0 3>, <&usb_dart1 3>;
+			power-domains = <&ps_c0_usb31drd>;
+			resets = <&ps_c0_usb31drd>;
+			phys = <&usb2phy PHY_TYPE_USB2>;
+			phy-names = "usb2-phy";
+			/* SuperSpeed and role switching need the Type-C PHY. */
+			dr_mode = "peripheral";
+			maximum-speed = "high-speed";
+		};
+
+		/* Both DART windows share the C0-USB-DART gate and IRQ. */
+		usb_dart0: iommu@25d024000 {
+			compatible = "apple,t8020-dart", "apple,t8103-dart";
+			reg = <0x2 0x5d024000 0x0 0x4000>;
+			interrupts = <AIC_IRQ 501 IRQ_TYPE_LEVEL_HIGH>;
+			#iommu-cells = <1>;
+			power-domains = <&ps_c0_usbctl>;
+		};
+
+		usb_dart1: iommu@25d028000 {
+			compatible = "apple,t8020-dart", "apple,t8103-dart";
+			reg = <0x2 0x5d028000 0x0 0x4000>;
+			interrupts = <AIC_IRQ 501 IRQ_TYPE_LEVEL_HIGH>;
+			#iommu-cells = <1>;
+			power-domains = <&ps_c0_usbctl>;
 		};
 	};
 };
