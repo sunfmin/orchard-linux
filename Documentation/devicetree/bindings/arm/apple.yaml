@@ -82,6 +82,11 @@ description: |
   - iPhone 8 Plus
   - iPhone X
 
+  Devices based on the "A12X" and "A12Z" SoCs:
+
+  - iPad Pro (11-inch, 1st generation)
+  - iPad Pro (12.9-inch, 4th generation)
+
   Devices based on the "A13" SoC:
 
   - iPhone 11 Pro
@@ -319,6 +324,7 @@ properties:
       - description: Apple A12X/Z SoC based platforms
         items:
           - enum:
+              - apple,j318 # iPad Pro (11-inch, 1st generation) (Cellular)
               - apple,j420 # iPad Pro 4 (12.9-inch) (Wi-Fi)
           - const: apple,t8027
           - const: apple,arm-platform

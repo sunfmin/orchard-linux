@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-2.0+ OR MIT
+/*
+ * Apple iPad Pro (11-inch, 1st generation, Cellular), J318 (iPad8,3)
+ *
+ * Apple's J318AP device tree marks UART0 as the boot console.
+ * The shared T8027 description still lacks power management.
+ */
+
+/dts-v1/;
+
+#include "t8027-ipad.dtsi"
+
+/ {
+	compatible = "apple,j318", "apple,t8027", "apple,arm-platform";
+	model = "Apple iPad Pro (11-inch, 1st generation, Cellular)";
+	chassis-type = "tablet";
+};
