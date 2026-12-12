@@ -42,10 +42,10 @@ properties:
         oneOf:
           - const: apple,t8015-asc-mailbox
           - items:
-              - const: apple,t8020-asc-mailbox
-              - const: apple,t8015-asc-mailbox
-          - items:
-              - const: apple,t8030-asc-mailbox
+              - enum:
+                  - apple,t8020-asc-mailbox
+                  - apple,t8027-asc-mailbox
+                  - apple,t8030-asc-mailbox
               - const: apple,t8015-asc-mailbox
 
       - description:
