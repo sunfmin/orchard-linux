@@ -358,9 +358,9 @@
 		};
 
 		/*
-		 * Leave the ANS complex disabled until the NVMe driver
-		 * handles T8027 queues and DMA buffers with the alignment
-		 * required by its SART driver.
+		 * Keep ANS disabled until the SART requirements for request
+		 * data and PRP lists are known. Queue alignment alone does
+		 * not establish that Identify can DMA its response.
 		 */
 		ans_mbox: mbox@277408000 {
 			compatible = "apple,t8027-asc-mailbox",

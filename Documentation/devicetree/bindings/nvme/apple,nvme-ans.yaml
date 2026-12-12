@@ -87,7 +87,8 @@ properties:
       The only LBA ranges the operating system may write, trim or zero.
       Every other write, and every admin command that changes the storage
       (formatting, sanitizing, firmware, namespace management, vendor
-      commands), is refused. Without this property namespace 1 is writable
+      commands), is refused. Without this property all namespaces are
+      read-only on T8027. On other controllers namespace 1 is writable
       in full and the others are read-only.
 
 if:

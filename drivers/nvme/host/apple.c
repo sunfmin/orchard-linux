@@ -160,6 +160,7 @@ struct apple_nvme_queue {
 	dma_addr_t sq_dma_addr;
 	dma_addr_t cq_dma_addr;
 	dma_addr_t tcb_dma_addr;
+	size_t shared_size;
 
 	u32 __iomem *sq_db;
 	u32 __iomem *cq_db;
@@ -234,15 +235,14 @@ struct apple_nvme_hw {
 	 */
 	bool sart_filters_queues;
 	/*
-	 * The step a SART entry's address and size go in. 0 is 4K, enough
-	 * for the A12; the A13's entries go in 16K.
+	 * Alignment for RTKit buffers and shared queue allocations.
+	 * Zero keeps separate allocations and the default 4K SART step.
 	 */
 	u32 sart_granule;
 	/*
 	 * The SART filters each request's data as well. With only a few
 	 * entries left after the queues and RTKit buffers, a request maps a
-	 * single segment and only io_queue_depth of them are in flight; the
-	 * queue structures share one entry per queue.
+	 * single segment and only io_queue_depth of them are in flight.
 	 */
 	bool sart_filters_data;
 	/* IO tag set depth, reserved admin tags included; 0 is the default. */
@@ -255,6 +255,8 @@ struct apple_nvme_hw {
 	bool tcb_mirrors_command;
 	/* Clear APPLE_ANS_PRP_NULL_CHECK before the controller runs. */
 	bool clear_prp_null_check;
+	/* Keep namespace 1 closed unless the DT explicitly permits writes. */
+	bool require_write_ranges;
 };
 
 /*
@@ -263,11 +265,11 @@ struct apple_nvme_hw {
  * the effaceable storage. Linux may write only where the DT allows it --
  * "apple,write-ranges" on the controller: <nsid lba-hi lba-lo count-hi
  * count-lo> per range, in the namespace's LBAs, a count of 0 meaning to the
- * end of the namespace. Without it, namespace 1 is writable, where iOS and
- * Linux live, and every other namespace is read-only, as asp does on the
- * ANS1 parts; a property that does not parse closes the gate. Writes,
- * write-zeroes and discards (DSM) must lie inside a range; every other
- * write-like command is refused before it reaches the controller.
+ * end of the namespace. Without it, only namespace 1 is writable, unless
+ * the controller requires explicit ranges. A malformed property closes
+ * the gate. Writes, write-zeroes and discards (DSM) must lie inside a
+ * range. Every other write-like command is refused before it reaches the
+ * controller.
  */
 #define APPLE_NVME_MAX_WRITE_RANGES 4
 
@@ -373,6 +375,9 @@ static int apple_nvme_sart_dma_setup(void *cookie,
 		return -EINVAL;
 
 	alloc_size = apple_nvme_sart_size(anv, bfr->size);
+	if (!alloc_size)
+		return -EOVERFLOW;
+
 	bfr->buffer =
 		dma_alloc_coherent(anv->dev, alloc_size, &bfr->iova, GFP_KERNEL);
 	if (!bfr->buffer)
@@ -382,7 +387,7 @@ static int apple_nvme_sart_dma_setup(void *cookie,
 	if (ret) {
 		dma_free_coherent(anv->dev, alloc_size, bfr->buffer, bfr->iova);
 		bfr->buffer = NULL;
-		return -ENOMEM;
+		return ret;
 	}
 
 	return 0;
@@ -1711,6 +1716,14 @@ static int apple_nvme_sart_allow(struct apple_nvme *anv, dma_addr_t addr,
 					     ALIGN(addr + size, granule) - start);
 }
 
+static void apple_nvme_unmap_shared_queue(void *data)
+{
+	struct apple_nvme_queue *q = data;
+	struct apple_nvme *anv = queue_to_apple_nvme(q);
+
+	apple_sart_remove_allowed_region(anv->sart, q->cq_dma_addr, q->shared_size);
+}
+
 /*
  * Where SART entries are scarce, one coherent allocation holds a queue's
  * completions, submissions and translation blocks, each starting on a SART
@@ -1724,14 +1737,21 @@ static int apple_nvme_queue_alloc_shared(struct apple_nvme *anv,
 	size_t cq_alloc = apple_nvme_sart_size(anv, cq_size);
 	size_t sq_alloc = apple_nvme_sart_size(anv, sq_size);
 	size_t tcb_alloc = apple_nvme_sart_size(anv, tcb_size);
+	size_t size = cq_alloc + sq_alloc + tcb_alloc;
 	dma_addr_t dma;
 	void *mem;
+	int ret;
 
-	mem = dmam_alloc_coherent(anv->dev, cq_alloc + sq_alloc + tcb_alloc,
-				  &dma, GFP_KERNEL);
+	mem = dmam_alloc_coherent(anv->dev, size, &dma, GFP_KERNEL);
 	if (!mem)
 		return -ENOMEM;
 
+	/* Let SART reject an unaligned base. Never extend past the allocation. */
+	ret = apple_sart_add_allowed_region(anv->sart, dma, size);
+	if (ret)
+		return ret;
+
+	q->shared_size = size;
 	q->cqes = mem;
 	q->cq_dma_addr = dma;
 	q->sqes = mem + cq_alloc;
@@ -1741,7 +1761,8 @@ static int apple_nvme_queue_alloc_shared(struct apple_nvme *anv,
 		q->tcb_dma_addr = dma + cq_alloc + sq_alloc;
 	}
 
-	return apple_nvme_sart_allow(anv, dma, cq_alloc + sq_alloc + tcb_alloc);
+	/* Revoke access before devres releases the coherent allocation. */
+	return devm_add_action_or_reset(anv->dev, apple_nvme_unmap_shared_queue, q);
 }
 
 static int apple_nvme_queue_alloc(struct apple_nvme *anv,
@@ -1751,7 +1772,7 @@ static int apple_nvme_queue_alloc(struct apple_nvme *anv,
 	size_t iosq_size;
 	int ret;
 
-	if (anv->hw->sart_filters_data) {
+	if (anv->hw->sart_granule) {
 		/* Only parts with an NVMMU and 64 byte entries get here. */
 		ret = apple_nvme_queue_alloc_shared(anv, q,
 			depth * sizeof(struct nvme_completion),
@@ -1924,7 +1945,8 @@ static struct apple_nvme *apple_nvme_alloc(struct platform_device *pdev)
 					 r->nsid, r->start);
 		}
 		anv->nr_write_ranges = n;
-	} else if (!of_property_present(dev->of_node, "apple,write-ranges")) {
+	} else if (!anv->hw->require_write_ranges &&
+		   !of_property_present(dev->of_node, "apple,write-ranges")) {
 		/* No ranges given: the user area, namespace 1, takes writes. */
 		anv->write_range[0].nsid = 1;
 		anv->nr_write_ranges = 1;
@@ -2179,6 +2201,22 @@ static const struct apple_nvme_hw apple_nvme_t8020_hw = {
 };
 
 /*
+ * Use the A12 ring layout for A12X/Z as in m1n1. Align both queues and
+ * RTKit buffers to the conservative step used by the T8027 SART driver.
+ * Request data filtering on this part remains unverified.
+ */
+static const struct apple_nvme_hw apple_nvme_t8027_hw = {
+	.has_nvmmu = true,
+	.has_linear_sq = false,
+	.max_queue_depth = 16,
+	.nvmmu_tcbs = 64,
+	.has_queue_base_regs = true,
+	.sart_filters_queues = true,
+	.sart_granule = SZ_16K,
+	.require_write_ranges = true,
+};
+
+/*
  * The A13: the A12's NVMMU and ring queues, behind a SART that works in 16K
  * steps and filters request data too. Four IO requests and one admin
  * command fit in the entries left after the queues and RTKit buffers.
@@ -2206,6 +2244,7 @@ static const struct apple_nvme_hw apple_nvme_t8103_hw = {
 static const struct of_device_id apple_nvme_of_match[] = {
 	{ .compatible = "apple,t8015-nvme-ans2", .data = &apple_nvme_t8015_hw },
 	{ .compatible = "apple,t8020-nvme-ans2", .data = &apple_nvme_t8020_hw },
+	{ .compatible = "apple,t8027-nvme-ans2", .data = &apple_nvme_t8027_hw },
 	{ .compatible = "apple,t8030-nvme-ans2", .data = &apple_nvme_t8030_hw },
 	{ .compatible = "apple,t8103-nvme-ans2", .data = &apple_nvme_t8103_hw },
 	{ .compatible = "apple,nvme-ans2", .data = &apple_nvme_t8103_hw },
