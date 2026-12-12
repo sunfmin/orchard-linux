@@ -82,4 +82,41 @@
 		label = "c0_usb31drd";
 		power-domains = <&ps_usb>;
 	};
+
+	/*
+	 * Keep the storage domains under firmware control while ANS2
+	 * lacks a T8027 SART driver. Otherwise unused-domain cleanup
+	 * could power down the storage link.
+	 */
+	ps_apcie: power-controller@803d8 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x803d8 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "apcie";
+		power-domains = <&ps_imx>;
+		status = "disabled";
+	};
+
+	ps_ans2: power-controller@803e8 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x803e8 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "ans2";
+		status = "disabled";
+	};
+
+	ps_apcie_st: power-controller@803f0 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x803f0 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "apcie_st";
+		power-domains = <&ps_apcie>, <&ps_ans2>;
+		status = "disabled";
+	};
 };
