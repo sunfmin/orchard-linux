@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-2.0+ OR MIT
+/*
+ * T8027 power states shared by the J318 and J420 iPads.
+ * Offsets and parents follow the PMGR ps-regs and devices tables.
+ */
+
+&pmgr {
+	ps_aic: power-controller@80108 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x80108 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "aic";
+		apple,always-on; /* Interrupt controller */
+	};
+
+	ps_gpio: power-controller@80130 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x80130 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "gpio";
+	};
+
+	ps_uart_p: power-controller@801e0 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x801e0 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "uart_p";
+	};
+
+	ps_uart0: power-controller@801f0 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x801f0 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "uart0";
+		power-domains = <&ps_uart_p>;
+		apple,always-on; /* Boot console */
+	};
+
+	ps_imx: power-controller@802e8 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x802e8 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "imx";
+	};
+
+	ps_usb: power-controller@80300 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x80300 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "usb";
+		power-domains = <&ps_imx>;
+	};
+
+	ps_c0_usbctl: power-controller@80308 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x80308 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "c0_usbctl";
+		power-domains = <&ps_usb>;
+	};
+
+	ps_c0_usb31drd: power-controller@80338 {
+		compatible = "apple,t8027-pmgr-pwrstate",
+			     "apple,t8103-pmgr-pwrstate";
+		reg = <0x80338 4>;
+		#power-domain-cells = <0>;
+		#reset-cells = <0>;
+		label = "c0_usb31drd";
+		power-domains = <&ps_usb>;
+	};
+};

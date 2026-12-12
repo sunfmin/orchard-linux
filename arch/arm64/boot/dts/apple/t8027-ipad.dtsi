@@ -33,3 +33,11 @@
 &serial0 {
 	status = "okay";
 };
+
+/* ATC PHY 0 tunables shared by J318AP and J420AP. */
+&usb2phy {
+	apple,cfg0-device = <0x27373af3>;
+	apple,cfg1-device = <0x00020c44>;
+	apple,cfg0-host = <0x27373a53>;
+	apple,cfg1-host = <0x00020c44>;
+};
