@@ -358,9 +358,9 @@
 		};
 
 		/*
-		 * Leave the ANS complex disabled until T8027 has SART and
-		 * NVMe match data. The A12 and A13 report the same SART
-		 * version but have different address and size encodings.
+		 * Leave the ANS complex disabled until the NVMe driver
+		 * handles T8027 queues and DMA buffers with the alignment
+		 * required by its SART driver.
 		 */
 		ans_mbox: mbox@277408000 {
 			compatible = "apple,t8027-asc-mailbox",
