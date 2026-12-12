@@ -85,7 +85,7 @@
 
 	/*
 	 * Keep the storage domains under firmware control while ANS2
-	 * lacks a T8027 SART driver. Otherwise unused-domain cleanup
+	 * lacks a T8027 NVMe driver. Otherwise unused-domain cleanup
 	 * could power down the storage link.
 	 */
 	ps_apcie: power-controller@803d8 {
