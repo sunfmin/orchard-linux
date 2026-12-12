@@ -3,7 +3,6 @@
  * Apple iPad Pro (11-inch, 1st generation, Cellular), J318 (iPad8,3)
  *
  * Apple's J318AP device tree marks UART0 as the boot console.
- * The shared T8027 description still lacks power management.
  */
 
 /dts-v1/;
