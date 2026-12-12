@@ -356,6 +356,47 @@
 			#iommu-cells = <1>;
 			power-domains = <&ps_c0_usbctl>;
 		};
+
+		/*
+		 * Leave the ANS complex disabled until T8027 has SART and
+		 * NVMe match data. The A12 and A13 report the same SART
+		 * version but have different address and size encodings.
+		 */
+		ans_mbox: mbox@277408000 {
+			compatible = "apple,t8027-asc-mailbox",
+				     "apple,t8015-asc-mailbox";
+			reg = <0x2 0x77408000 0x0 0x4000>;
+			interrupts = <AIC_IRQ 415 IRQ_TYPE_LEVEL_HIGH>,
+				     <AIC_IRQ 416 IRQ_TYPE_LEVEL_HIGH>,
+				     <AIC_IRQ 417 IRQ_TYPE_LEVEL_HIGH>,
+				     <AIC_IRQ 418 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "send-empty", "send-not-empty",
+					  "recv-empty", "recv-not-empty";
+			#mbox-cells = <0>;
+			power-domains = <&ps_ans2>;
+			status = "disabled";
+		};
+
+		sart: iommu@27ac50000 {
+			compatible = "apple,t8027-sart";
+			reg = <0x2 0x7ac50000 0x0 0x8000>;
+			power-domains = <&ps_ans2>;
+			status = "disabled";
+		};
+
+		nvme@27acc0000 {
+			compatible = "apple,t8027-nvme-ans2";
+			reg = <0x2 0x7acc0000 0x0 0x60000>,
+			      <0x2 0x77400000 0x0 0x4000>;
+			reg-names = "nvme", "ans";
+			interrupts = <AIC_IRQ 422 IRQ_TYPE_LEVEL_HIGH>;
+			mboxes = <&ans_mbox>;
+			apple,sart = <&sart>;
+			power-domains = <&ps_ans2>, <&ps_apcie_st>;
+			power-domain-names = "ans", "apcie0";
+			resets = <&ps_ans2>;
+			status = "disabled";
+		};
 	};
 };
 
