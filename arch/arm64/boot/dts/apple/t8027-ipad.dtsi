@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-2.0+ OR MIT
+/*
+ * Console and loader-provided memory for T8027 iPad Pro boards.
+ *
+ * Copyright (c) 2026, Mohammad Al Akkaoui
+ */
+
+#include "t8027.dtsi"
+
+/ {
+	aliases {
+		serial0 = &serial0;
+	};
+
+	chosen {
+		stdout-path = "serial0";
+	};
+
+	memory@800000000 {
+		device_type = "memory";
+		reg = <0x8 0 0 0>; /* To be filled by loader */
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/* To be filled by loader */
+	};
+};
+
+&serial0 {
+	status = "okay";
+};
