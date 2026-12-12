@@ -13,7 +13,18 @@
 	};
 
 	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
 		stdout-path = "serial0";
+
+		framebuffer@0 {
+			compatible = "apple,simple-framebuffer", "simple-framebuffer";
+			/* The loader supplies the address, geometry and format. */
+			reg = <0 0 0 0>;
+			status = "disabled";
+		};
 	};
 
 	memory@800000000 {
