@@ -275,7 +275,8 @@
 		};
 
 		serial0: serial@235200000 {
-			compatible = "apple,s5l-uart";
+			compatible = "apple,t8027-uart", "apple,t8010-uart",
+				     "apple,s5l-uart";
 			reg = <0x2 0x35200000 0x0 0x4000>;
 			reg-io-width = <4>;
 			interrupt-parent = <&aic>;
@@ -287,7 +288,8 @@
 		};
 
 		serial3: serial@23520c000 {
-			compatible = "apple,s5l-uart";
+			compatible = "apple,t8027-uart", "apple,t8010-uart",
+				     "apple,s5l-uart";
 			reg = <0x2 0x3520c000 0x0 0x4000>;
 			reg-io-width = <4>;
 			interrupt-parent = <&aic>;
@@ -298,7 +300,8 @@
 		};
 
 		serial6: serial@235218000 {
-			compatible = "apple,s5l-uart";
+			compatible = "apple,t8027-uart", "apple,t8010-uart",
+				     "apple,s5l-uart";
 			reg = <0x2 0x35218000 0x0 0x4000>;
 			reg-io-width = <4>;
 			interrupt-parent = <&aic>;
