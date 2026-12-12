@@ -23,6 +23,12 @@
 			compatible = "apple,simple-framebuffer", "simple-framebuffer";
 			/* The loader supplies the address, geometry and format. */
 			reg = <0 0 0 0>;
+			/*
+			 * Live J318AP AppleCLCD reports enableLinearToPanel = true,
+			 * matching the A12 display pipe. simpledrm applies this
+			 * only to x2r10g10b10 framebuffers.
+			 */
+			apple,extended-range-linear;
 			status = "disabled";
 		};
 	};
