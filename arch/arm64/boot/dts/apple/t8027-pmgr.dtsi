@@ -84,8 +84,8 @@
 	};
 
 	/*
-	 * Keep the storage domains under firmware control while ANS2
-	 * lacks a T8027 NVMe driver. Otherwise unused-domain cleanup
+	 * Keep the storage domains under firmware control while the
+	 * ANS2 consumer is disabled. Otherwise unused-domain cleanup
 	 * could power down the storage link.
 	 */
 	ps_apcie: power-controller@803d8 {
