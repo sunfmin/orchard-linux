@@ -87,6 +87,7 @@ struct apple_sart_ops {
 	unsigned int size_shift;
 	unsigned int paddr_shift;
 	size_t size_max;
+	u64 addr_limit; /* Exclusive byte limit, zero if unrestricted */
 };
 
 struct apple_sart {
@@ -207,6 +208,23 @@ static struct apple_sart_ops sart_ops_v1 = {
 	.size_max = APPLE_SART2_CONFIG_SIZE_MAX,
 };
 
+/*
+ * T8027 reports version 1 like both T8020 and T8030. Preserve firmware
+ * entries using the wider T8020 read format. For new regions restrict
+ * the address and size to the common encoding: the two low bits of
+ * each field in 4 KiB units must be zero. The T8030 writer enforces
+ * this layout for 16 KiB inputs within its 36-bit address space.
+ */
+static const struct apple_sart_ops sart_ops_t8027 = {
+	.get_entry = sart2_get_entry,
+	.set_entry = sart1_set_entry,
+	.flags_allow = APPLE_SART1_FLAGS_ALLOW,
+	.size_shift = APPLE_SART1_CONFIG_SIZE_SHIFT,
+	.paddr_shift = APPLE_SART1_PADDR_SHIFT,
+	.size_max = APPLE_SART1_CONFIG_SIZE_MAX,
+	.addr_limit = BIT_ULL(36),
+};
+
 static struct apple_sart_ops sart_ops_v2 = {
 	.get_entry = sart2_get_entry,
 	.set_entry = sart2_set_entry,
@@ -320,6 +338,11 @@ EXPORT_SYMBOL_GPL(devm_apple_sart_get);
 static int sart_set_entry(struct apple_sart *sart, int index, u8 flags,
 			  phys_addr_t paddr, size_t size)
 {
+	u64 limit = sart->ops->addr_limit;
+
+	if (limit && (!size || paddr >= limit || size > limit - paddr))
+		return -EINVAL;
+
 	if (size & ((1 << sart->ops->size_shift) - 1))
 		return -EINVAL;
 	if (paddr & ((1 << sart->ops->paddr_shift) - 1))
@@ -430,6 +453,10 @@ static const struct of_device_id apple_sart_of_match[] = {
 	{
 		.compatible = "apple,t8030-sart",
 		.data = &sart_ops_t8030,
+	},
+	{
+		.compatible = "apple,t8027-sart",
+		.data = &sart_ops_t8027,
 	},
 	{
 		.compatible = "apple,t8020-sart",
